@@ -875,6 +875,20 @@ export const CATALOGUE: Case[] = [
     check: 'clippingCheck hit-tests points across every line of text: a point the text can\'t be found at, because a clip-path or mask on it (or an ancestor) cut it away, or because a painted sibling (an SVG shape, a picture, a box with a background) sits on top of it, while other points of the same text are fine, is a cut. Mark the ones you mean with data-truncate-ok',
     provenance: { ...TEST_DRIVE, what: 'A section label inside a ribbon with a V-notch printed "Home" as "Homc": the notch sliced into the last letter. No overflow fired, so the existing check passed it. The labels now clear the notch.' },
   },
+  {
+    id: 'squashed-to-fit',
+    kind: 'clipping',
+    title: "squashed to fit: fits the screen, can't be read",
+    why: 'Fixing an off-edge box by shrinking it into the remaining sliver trades one bug for another: labels stack one word per line, dropdowns cut off their own selected option, and inputs become too narrow to read what you typed.',
+    check: 'clippingCheck flags labels wrapped one word per line, selects or inputs too narrow to show their own value or placeholder, and text-bearing controls or fields squashed below 44px wide. Mark intentional cases with data-squash-ok or data-truncate-ok',
+    provenance: {
+      source: 'incident',
+      app: 'Chaos Cache (Android)',
+      when: 'December 2026 (2026-12-20)',
+      what: 'Paired with the off-edge phone select on "find any card": shrinking a filter row to fit a phone screen stacked "only legal in" one word per line and cut off "Commander · exactly 100" inside its select, and the collection search box shrank to one character wide at large phone text size.',
+      foundBy: 'Ren observed',
+    },
+  },
 
   // ───────────────────────────── 📱 THE KEYBOARD COVERS THE BOX ─────────────────────────────
   {
@@ -960,8 +974,22 @@ export const CATALOGUE: Case[] = [
     kind: 'accessibility',
     title: '200% zoom (and a phone)',
     why: 'Low vision, tired eyes, a small laptop. At 200% the layout must reflow instead of scrolling sideways or hiding the Save button.',
-    check: 'a11ySmoke: at 640px (a 1280px window at 200%) and 375px (a phone), no sideways scrolling and every box on screen',
+    check: 'a11ySmoke: at 640px (a 1280px window at 200%) and phone widths (375px, 360px, 320px), no sideways scrolling and every visible element on screen',
     provenance: { source: 'generic', note: 'WCAG 1.4.4 Resize Text, 1.4.10 Reflow.' },
+  },
+  {
+    id: 'box-off-phone-edge',
+    kind: 'accessibility',
+    title: 'box off the side of a phone',
+    why: 'A desktop grid or an unconstrained select can push a box past the right edge of a real phone screen. A person on a 360px or 320px phone cannot see the end of the box or reach what sits past the edge.',
+    check: 'a11ySmoke (reflow): at 375px, 360px and 320px, no sideways scrolling and no visible element sticking past the viewport edge (excluding intentional horizontal scroll containers or elements marked data-hedgehog-scroll / data-hedgehog-allow-overflow)',
+    provenance: {
+      source: 'incident',
+      app: 'Chaos Cache (Android)',
+      when: 'December 2026 (2026-12-20 21:14)',
+      what: 'On the "find any card" screen, the "only legal in" Commander select ran past the right edge of a real phone screen (even on a Pro-sized phone). Default reflow only checked 640px and 375px and only form controls.',
+      foundBy: 'Ren observed',
+    },
   },
   {
     id: 'labels',

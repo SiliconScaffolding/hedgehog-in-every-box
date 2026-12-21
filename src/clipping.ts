@@ -42,10 +42,10 @@ export interface ClippingOptions extends CommonOptions {
 const why = (id: string) => firstSentence(CATALOGUE.find((c) => c.id === id)!.why)
 
 interface Clip {
-  kind: 'clipped' | 'ellipsis' | 'letter-per-line' | 'shape'
+  kind: 'clipped' | 'ellipsis' | 'letter-per-line' | 'shape' | 'word-per-line' | 'squashed-field' | 'squashed-control'
   text: string
   where: string
-  /** for 'shape': what did the cutting, in words */
+  /** for 'shape': what did the cutting, in words; for squashed checks: measured detail */
   by?: string
 }
 
@@ -68,7 +68,12 @@ export async function clippingCheck(page: Page, opts: ClippingOptions = {}): Pro
         if (mode === 'zoom-200') (html.style as CSSStyleDeclaration & { zoom: string }).zoom = '2'
         void html.offsetHeight // force layout
 
-        const out: { kind: 'clipped' | 'ellipsis' | 'letter-per-line' | 'shape'; text: string; where: string; by?: string }[] = []
+        const out: {
+          kind: 'clipped' | 'ellipsis' | 'letter-per-line' | 'shape' | 'word-per-line' | 'squashed-field' | 'squashed-control'
+          text: string
+          where: string
+          by?: string
+        }[] = []
         const root = (within && document.querySelector(within)) || document.body
         const canvas = document.createElement('canvas').getContext('2d')!
         const hides = (v: string) => v === 'hidden' || v === 'clip'
@@ -223,16 +228,108 @@ export async function clippingCheck(page: Page, opts: ClippingOptions = {}): Pro
           //   (2) white-space pre / nowrap CAN'T wrap a word at all; it overflows or scrolls, and the
           //       overflow checks above already own that. So letter-per-line doesn't apply to them.
           const cannotWrap = /^(pre|nowrap)$/.test(cs.whiteSpace)
-          const longest = own.split(/\s+/).sort((x, y) => y.length - x.length)[0] ?? ''
+          const words = own.split(/\s+/).filter(Boolean)
+          const longest = [...words].sort((x, y) => y.length - x.length)[0] ?? ''
+          let letterPerLine = false
           if (!cannotWrap && longest.length >= 4) {
             canvas.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
             const need = canvas.measureText(longest).width
             const have = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
-            if (have > 0 && have + 1 < need && cs.display !== 'inline') out.push({ kind: 'letter-per-line', text, where: describe(el) })
+            if (have > 0 && have + 1 < need && cs.display !== 'inline') {
+              out.push({ kind: 'letter-per-line', text, where: describe(el) })
+              letterPerLine = true
+            }
+          }
+          // squashed to fit (1/3): a label / short caption wrapped one word per line (e.g. "only / legal / in")
+          const okToSquash = okToTruncate || !!el.closest('[data-squash-ok]')
+          const isLabelLike =
+            el.tagName === 'LABEL' ||
+            el.tagName === 'LEGEND' ||
+            el.tagName === 'DT' ||
+            !!el.closest('label') ||
+            (el.tagName === 'SPAN' && words.length >= 3 && words.length <= 8)
+          if (!letterPerLine && !cannotWrap && !okToSquash && isLabelLike && words.length >= 3 && words.length <= 10 && !el.querySelector('br')) {
+            const lineTops = new Set<number>()
+            for (const node of el.childNodes) {
+              if (node.nodeType !== 3 || !(node.textContent ?? '').trim()) continue
+              const range = document.createRange()
+              range.selectNodeContents(node)
+              for (const rect of range.getClientRects()) {
+                if (rect.width > 0 && rect.height > 0) lineTops.add(Math.round(rect.top / 4))
+              }
+            }
+            const lines = lineTops.size
+            if (lines >= 3 && lines >= words.length - 1 && r.width < 150) {
+              canvas.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
+              const fullW = canvas.measureText(own).width
+              const have = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+              if (have > 0 && have < fullW * 0.65) {
+                out.push({ kind: 'word-per-line', text, where: describe(el), by: `${words.length} words stacked onto ${lines} lines (${Math.round(r.width)}px wide)` })
+              }
+            }
           }
           // cut by a shape: a notch, a mask, a decoration on top
           const by = shapeCut(el)
           if (by) out.push({ kind: 'shape', text, where: describe(el), by })
+        }
+
+        // ── 🗜️ squashed to fit (2/3 & 3/3): selects, inputs, and interactive controls ──
+        const SKIP_INPUT_TYPES = new Set(['checkbox', 'radio', 'range', 'hidden', 'color', 'file', 'submit', 'button', 'reset', 'image'])
+        const controlName = (el: HTMLElement) =>
+          el.getAttribute('aria-label') ||
+          el.getAttribute('name') ||
+          el.id ||
+          (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 30) ||
+          describe(el)
+        for (const el of root.querySelectorAll<HTMLElement>('select, input, button, a[href], [role="button"], [role="tab"]')) {
+          if (el.closest('[data-truncate-ok], [data-squash-ok]')) continue
+          const r = el.getBoundingClientRect()
+          const cs = getComputedStyle(el)
+          if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || cs.display === 'none') continue
+          if (el.tagName === 'INPUT') {
+            const inp = el as HTMLInputElement
+            const t = (inp.type || 'text').toLowerCase()
+            if (SKIP_INPUT_TYPES.has(t)) continue
+            if (r.width < 44) {
+              out.push({ kind: 'squashed-control', text: controlName(el), where: describe(el), by: `${Math.round(r.width)}px wide (under 44px)` })
+              continue
+            }
+            const shown = inp.value || inp.placeholder || ''
+            if (shown.length >= 4 && (inp.maxLength <= 0 || inp.maxLength > 4) && t !== 'number') {
+              canvas.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
+              const need = canvas.measureText(shown).width
+              const have = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+              const squashedBox = el.clientWidth < 160 || el.clientWidth < vw * 0.55
+              if (have > 0 && squashedBox && (need > have + 4 || (inp.value && el.scrollWidth > el.clientWidth + 2))) {
+                out.push({ kind: 'squashed-field', text: shown.slice(0, 40), where: describe(el), by: `input ${Math.round(el.clientWidth)}px wide can't fit "${shown.slice(0, 30)}"` })
+              }
+            }
+            continue
+          }
+          if (el.tagName === 'SELECT') {
+            const sel = el as HTMLSelectElement
+            if (r.width < 44) {
+              out.push({ kind: 'squashed-control', text: controlName(el), where: describe(el), by: `${Math.round(r.width)}px wide (under 44px)` })
+              continue
+            }
+            const shown = (sel.selectedOptions[0]?.textContent ?? '').replace(/\s+/g, ' ').trim()
+            if (shown.length >= 4) {
+              canvas.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
+              const need = canvas.measureText(shown).width
+              const arrow = cs.appearance === 'none' ? 4 : 20
+              const have = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - arrow
+              if (have > 0 && need > have + 4) {
+                out.push({ kind: 'squashed-field', text: shown.slice(0, 40), where: describe(el), by: `select ${Math.round(el.clientWidth)}px wide cuts off "${shown.slice(0, 30)}"` })
+              }
+            }
+            continue
+          }
+          // buttons, links, tabs: only flag text-bearing controls squashed under 44px (not 1-char icon buttons)
+          const label = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+          const wordChars = label.replace(/[\p{P}\p{S}\s]/gu, '')
+          if (wordChars.length >= 2 && r.width < 44) {
+            out.push({ kind: 'squashed-control', text: label.slice(0, 40), where: describe(el), by: `${Math.round(r.width)}px wide (under 44px)` })
+          }
         }
         hitAll.remove()
         html.style.fontSize = saved.fontSize
@@ -247,15 +344,31 @@ export async function clippingCheck(page: Page, opts: ClippingOptions = {}): Pro
         c.kind === 'shape'
           ? `Part of "${c.text}" is cut away ${MODE_WORDS[mode]}, by ${c.by}, so a letter can read as a different one. ${why('shape-clipped-text')}`
           : c.kind === 'letter-per-line'
-          ? `"${c.text}" is squeezed narrower than its longest word ${MODE_WORDS[mode]}, so it breaks one letter per line. ${why('one-letter-per-line')}`
-          : c.kind === 'ellipsis'
-            ? `"${c.text}" is cut short with "…" ${MODE_WORDS[mode]}. If that's on purpose, mark it data-truncate-ok; if not, let it wrap. ${why('truncate-on-narrow')}`
-            : `The end of "${c.text}" is cut off ${MODE_WORDS[mode]}. ${why('clipped-text')}`
+            ? `"${c.text}" is squeezed narrower than its longest word ${MODE_WORDS[mode]}, so it breaks one letter per line. ${why('one-letter-per-line')}`
+            : c.kind === 'word-per-line'
+              ? `"${c.text}" is squashed into a narrow column ${MODE_WORDS[mode]} (${c.by}). ${why('squashed-to-fit')}`
+              : c.kind === 'squashed-field'
+                ? `"${c.text}" is cut off inside its box ${MODE_WORDS[mode]} (${c.by}). ${why('squashed-to-fit')}`
+                : c.kind === 'squashed-control'
+                  ? `"${c.text}" is squashed too narrow to read or tap ${MODE_WORDS[mode]} (${c.by}). ${why('squashed-to-fit')}`
+                  : c.kind === 'ellipsis'
+                    ? `"${c.text}" is cut short with "…" ${MODE_WORDS[mode]}. If that's on purpose, mark it data-truncate-ok; if not, let it wrap. ${why('truncate-on-narrow')}`
+                    : `The end of "${c.text}" is cut off ${MODE_WORDS[mode]}. ${why('clipped-text')}`
+      const caseId =
+        c.kind === 'shape'
+          ? 'shape-clipped-text'
+          : c.kind === 'letter-per-line'
+            ? 'one-letter-per-line'
+            : c.kind === 'word-per-line' || c.kind === 'squashed-field' || c.kind === 'squashed-control'
+              ? 'squashed-to-fit'
+              : c.kind === 'ellipsis'
+                ? 'truncate-on-narrow'
+                : 'clipped-text'
       report.findings.push({
         check: 'clippingCheck',
         where: c.where,
-        caseId: c.kind === 'shape' ? 'shape-clipped-text' : c.kind === 'letter-per-line' ? 'one-letter-per-line' : c.kind === 'ellipsis' ? 'truncate-on-narrow' : 'clipped-text',
-        what: c.kind === 'shape' ? `cut by ${c.by} (${mode})` : `${c.kind} (${mode})`,
+        caseId,
+        what: c.kind === 'shape' ? `cut by ${c.by} (${mode})` : c.by ? `${c.kind}: ${c.by} (${mode})` : `${c.kind} (${mode})`,
         human,
       })
     }

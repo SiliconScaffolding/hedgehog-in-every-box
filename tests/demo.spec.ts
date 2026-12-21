@@ -731,3 +731,87 @@ test('🧩 maxlength that lands inside an emoji: the walk expects what the brows
   expect(r.findings.filter((f) => f.what.startsWith('holds'))).toEqual([])
   expect(r.passed).toBeGreaterThan(10)
 })
+
+// ─────────────────── 📱 paired mobile reflow + squashed-to-fit (Chaos Cache Android, Dec 2026) ───────────────────
+
+const reflowOnly = {
+  skip: ['names', 'keyboard', 'targets', 'sliders', 'handles', 'dark', 'contrast', 'honorific', 'images', 'axe'] as (
+    | 'names'
+    | 'keyboard'
+    | 'targets'
+    | 'sliders'
+    | 'handles'
+    | 'dark'
+    | 'contrast'
+    | 'honorific'
+    | 'images'
+    | 'axe'
+  )[],
+}
+
+test('📱 box off the side of a phone: CATCHES a select and a wide card at 360/320px, PASSES stacked + real scrollers', async ({ page }) => {
+  await page.setContent(`
+    <style>body{margin:0;padding:12px;font:14px system-ui;box-sizing:border-box}</style>
+    <div style="display:flex;gap:8px;align-items:center">
+      <label for="fmt">only legal in</label>
+      <select id="fmt" aria-label="only legal in" style="width:320px"><option>Commander · exactly 100</option></select>
+    </div>
+    <div id="wide-card" style="width:400px;height:40px;margin-top:8px">wide banner</div>
+  `)
+  const bad = await web.a11ySmoke(page, { ...reflowOnly, throwOnFindings: false })
+  const phoneOff = only(bad, 'box-off-phone-edge')
+  expect(phoneOff.some((f) => f.where.includes('360px'))).toBe(true)
+  expect(phoneOff.some((f) => f.where.includes('320px'))).toBe(true)
+  expect(phoneOff.some((f) => f.where.includes('wide-card'))).toBe(true)
+
+  // Fixed: stacked full-width controls + a genuine horizontal scroll container that fits the viewport
+  await page.setContent(`
+    <style>body{margin:0;padding:12px;font:14px system-ui;box-sizing:border-box} *{box-sizing:border-box}</style>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <label for="fmt">only legal in</label>
+      <select id="fmt" aria-label="only legal in" style="width:100%;max-width:100%"><option>Commander · exactly 100</option></select>
+    </div>
+    <div style="overflow-x:auto;max-width:100%;margin-top:8px">
+      <div style="width:520px;height:32px">wide table inside a real horizontal scroller</div>
+    </div>
+  `)
+  const good = await web.a11ySmoke(page, reflowOnly)
+  expect(good.findings).toEqual([])
+  expect(good.passed).toBe(4) // 640, 375, 360, 320
+})
+
+test("🗜️ squashed to fit: CATCHES word-per-line labels, cut-off selects/inputs and narrow buttons; PASSES readable rows + icon buttons", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.setContent(`
+    <style>body{margin:0;padding:12px;font:14px/1.3 system-ui;box-sizing:border-box} *{box-sizing:border-box}</style>
+    <div style="display:flex;align-items:center;gap:6px">
+      <label for="fmt" style="width:48px">⚖️ only legal in</label>
+      <select id="fmt" style="width:110px;padding:4px 8px"><option>Commander · exactly 100</option></select>
+      <input id="q" style="width:55px;padding:4px 6px" placeholder="Search cards...">
+      <button id="go" style="width:34px;padding:2px">Go</button>
+    </div>
+  `)
+  const bad = await web.clippingCheck(page, { modes: ['normal'], throwOnFindings: false })
+  const squashed = only(bad, 'squashed-to-fit')
+  expect(squashed.some((f) => f.what.startsWith('word-per-line:'))).toBe(true)
+  expect(squashed.some((f) => f.where === 'select#fmt' && f.what.startsWith('squashed-field:'))).toBe(true)
+  expect(squashed.some((f) => f.where === 'input#q' && f.what.startsWith('squashed-field:'))).toBe(true)
+  expect(squashed.some((f) => f.where === 'button#go' && f.what.startsWith('squashed-control:'))).toBe(true)
+
+  // Fixed: full-width stacked rows + an intentional 32px icon-only clear button (must NOT false-positive)
+  await page.setContent(`
+    <style>body{margin:0;padding:12px;font:14px/1.3 system-ui;box-sizing:border-box} *{box-sizing:border-box}</style>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <label for="fmt">⚖️ only legal in</label>
+      <select id="fmt" style="width:100%;padding:6px 8px"><option>Commander · exactly 100</option></select>
+      <div style="display:flex;gap:6px">
+        <input id="q" style="flex:1;min-width:160px;padding:6px 8px" placeholder="Search cards...">
+        <button type="button" aria-label="Clear" style="width:32px;height:32px">×</button>
+      </div>
+      <button id="go" style="width:80px;padding:6px 12px">Go</button>
+    </div>
+  `)
+  const good = await web.clippingCheck(page, { modes: ['normal'] })
+  expect(good.findings).toEqual([])
+  expect(good.passed).toBe(1)
+})

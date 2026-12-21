@@ -2,9 +2,9 @@
 
 *Generated from `src/catalogue.ts` by `npm run catalogue`. Edit the source, not this file.*
 
-**89 cases.** Where each one came from:
+**91 cases.** Where each one came from:
 
-- 🧾 incident: **20**. It broke one of our real apps; the entry names the app and the month.
+- 🧾 incident: **22**. It broke one of our real apps; the entry names the app and the month.
 - 🦔 Ren's list: **9**. On the list of things Ren types into every box by hand. No single recorded incident.
 - 🌐 widespread: **2**. Ren hits it across many apps, not one of ours.
 - 🗣️ Ren's advocacy: **4**. Ren named it from decades of disability-rights work, answering someone who left it out. Not an incident in our apps: a person telling you who your app forgot.
@@ -535,6 +535,13 @@
 - **How it's checked:** clippingCheck hit-tests points across every line of text: a point the text can't be found at, because a clip-path or mask on it (or an ancestor) cut it away, or because a painted sibling (an SVG shape, a picture, a box with a background) sits on top of it, while other points of the same text are fine, is a cut. Mark the ones you mean with data-truncate-ok
 - **Where we learned it:** 🧾 incident. **a Tauri desktop planner app of ours, November 2026.** A section label inside a ribbon with a V-notch printed "Home" as "Homc": the notch sliced into the last letter. No overflow fired, so the existing check passed it. The labels now clear the notch. *Found by: Lumen (Gemini), reading screenshots from a live test-drive; he proposed the check.*
 
+### squashed to fit: fits the screen, can't be read `squashed-to-fit`
+
+- **Input:** *(an action)*
+- **Why a real person does this:** Fixing an off-edge box by shrinking it into the remaining sliver trades one bug for another: labels stack one word per line, dropdowns cut off their own selected option, and inputs become too narrow to read what you typed.
+- **How it's checked:** clippingCheck flags labels wrapped one word per line, selects or inputs too narrow to show their own value or placeholder, and text-bearing controls or fields squashed below 44px wide. Mark intentional cases with data-squash-ok or data-truncate-ok
+- **Where we learned it:** 🧾 incident. **Chaos Cache (Android), December 2026 (2026-12-20).** Paired with the off-edge phone select on "find any card": shrinking a filter row to fit a phone screen stacked "only legal in" one word per line and cut off "Commander · exactly 100" inside its select, and the collection search box shrank to one character wide at large phone text size. *Found by: Ren observed.*
+
 ## 📱 The keyboard covers the box
 
 *Applies to: web-mobile, react-native.*
@@ -603,8 +610,15 @@
 
 - **Input:** *(an action)*
 - **Why a real person does this:** Low vision, tired eyes, a small laptop. At 200% the layout must reflow instead of scrolling sideways or hiding the Save button.
-- **How it's checked:** a11ySmoke: at 640px (a 1280px window at 200%) and 375px (a phone), no sideways scrolling and every box on screen
+- **How it's checked:** a11ySmoke: at 640px (a 1280px window at 200%) and phone widths (375px, 360px, 320px), no sideways scrolling and every visible element on screen
 - **Where we learned it:** 📘 generic. WCAG 1.4.4 Resize Text, 1.4.10 Reflow.
+
+### box off the side of a phone `box-off-phone-edge`
+
+- **Input:** *(an action)*
+- **Why a real person does this:** A desktop grid or an unconstrained select can push a box past the right edge of a real phone screen. A person on a 360px or 320px phone cannot see the end of the box or reach what sits past the edge.
+- **How it's checked:** a11ySmoke (reflow): at 375px, 360px and 320px, no sideways scrolling and no visible element sticking past the viewport edge (excluding intentional horizontal scroll containers or elements marked data-hedgehog-scroll / data-hedgehog-allow-overflow)
+- **Where we learned it:** 🧾 incident. **Chaos Cache (Android), December 2026 (2026-12-20 21:14).** On the "find any card" screen, the "only legal in" Commander select ran past the right edge of a real phone screen (even on a Pro-sized phone). Default reflow only checked 640px and 375px and only form controls. *Found by: Ren observed.*
 
 ### every box has a name a screen reader can say `labels`
 

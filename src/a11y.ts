@@ -316,22 +316,65 @@ export async function a11ySmoke(page: Page, opts: A11yOptions = {}): Promise<Rep
   // ── reflow at 200% zoom and on a phone ──
   if (!skip.has('reflow')) {
     const original = page.viewportSize()
-    for (const w of opts.reflowWidths ?? [640, 375]) {
+    for (const w of opts.reflowWidths ?? [640, 375, 360, 320]) {
       await page.setViewportSize({ width: w, height: original?.height ?? 800 })
       await page.waitForTimeout(150)
       const r = await page.evaluate((w) => {
         const sideways = document.documentElement.scrollWidth - document.documentElement.clientWidth
-        const off = [...document.querySelectorAll<HTMLElement>('input, textarea, select, button')]
-          .filter((el) => {
-            const b = el.getBoundingClientRect()
-            return b.width > 0 && (b.right > w + 1 || b.left < -1)
-          })
-          .map((el) => el.getAttribute('aria-label') || el.getAttribute('name') || el.id || (el.textContent ?? '').trim().slice(0, 30) || el.tagName.toLowerCase())
+        const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'LINK', 'META', 'BR', 'WBR', 'OPTION', 'OPTGROUP'])
+        const INTERACTIVE = new Set(['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'])
+        const isSrOnly = (el: HTMLElement, cs: CSSStyleDeclaration, b: DOMRect) => {
+          if (b.width <= 2 && b.height <= 2 && (cs.overflow === 'hidden' || cs.overflowX === 'hidden')) return true
+          if (cs.clip === 'rect(0px, 0px, 0px, 0px)' || cs.clipPath === 'inset(50%)') return true
+          return false
+        }
+        const insideFittedClipOrScroll = (el: HTMLElement) => {
+          for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+            if (a.hasAttribute('data-hedgehog-scroll') || a.hasAttribute('data-hedgehog-allow-overflow')) return true
+            const acs = getComputedStyle(a)
+            if (acs.overflowX === 'auto' || acs.overflowX === 'scroll' || acs.overflowX === 'hidden' || acs.overflowX === 'clip') {
+              const ar = a.getBoundingClientRect()
+              if (ar.width > 0 && ar.right <= w + 1 && ar.left >= -1) return true
+            }
+          }
+          return false
+        }
+        const rawOff: HTMLElement[] = []
+        for (const el of document.querySelectorAll<HTMLElement>('body *')) {
+          if (SKIP_TAGS.has(el.tagName)) continue
+          if (el.hasAttribute('data-hedgehog-scroll') || el.hasAttribute('data-hedgehog-allow-overflow')) continue
+          const b = el.getBoundingClientRect()
+          if (b.width === 0 || b.height === 0) continue
+          if (b.right <= w + 1 && b.left >= -1) continue
+          const cs = getComputedStyle(el)
+          if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) continue
+          if (isSrOnly(el, cs, b)) continue
+          if (insideFittedClipOrScroll(el)) continue
+          rawOff.push(el)
+        }
+        const offSet = new Set<Element>(rawOff)
+        const deduped = rawOff.filter((el) => {
+          // keep interactive controls even if their wrapper also overflowed; deduplicate non-interactive children
+          if (INTERACTIVE.has(el.tagName)) return true
+          for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+            if (offSet.has(a)) return false
+          }
+          return true
+        })
+        const describe = (el: HTMLElement) =>
+          el.getAttribute('aria-label') ||
+          el.getAttribute('name') ||
+          el.id ||
+          (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 30) ||
+          el.tagName.toLowerCase()
+        const off = [...new Set(deduped.map(describe))].slice(0, 15)
         return { sideways, off }
       }, w)
-      const at = w === 375 ? 'on a phone-width screen (375px)' : `at ${w}px wide (a ${w * 2}px window at 200% zoom)`
-      if (r.sideways > 1) add('zoom-200', `${w}px`, `${r.sideways}px of sideways scrolling`, `${at[0].toUpperCase() + at.slice(1)}, the page scrolls sideways by ${r.sideways}px. ${why('zoom-200')}`)
-      for (const o of r.off) add('zoom-200', `${o} (${w}px)`, 'control off the edge', `"${o}" sits off the edge of the screen ${at}.`)
+      const isPhone = w <= 480
+      const caseId = isPhone ? 'box-off-phone-edge' : 'zoom-200'
+      const at = isPhone ? `on a phone-width screen (${w}px)` : `at ${w}px wide (a ${w * 2}px window at 200% zoom)`
+      if (r.sideways > 1) add(caseId, `${w}px`, `${r.sideways}px of sideways scrolling`, `${at[0].toUpperCase() + at.slice(1)}, the page scrolls sideways by ${r.sideways}px. ${why(caseId)}`)
+      for (const o of r.off) add(caseId, `${o} (${w}px)`, 'off the edge', `"${o}" sits off the edge of the screen ${at}. ${why(caseId)}`)
       if (r.sideways <= 1 && !r.off.length) report.passed++
     }
     if (original) await page.setViewportSize(original)
