@@ -879,8 +879,8 @@ export const CATALOGUE: Case[] = [
     id: 'squashed-to-fit',
     kind: 'clipping',
     title: "squashed to fit: fits the screen, can't be read",
-    why: 'Fixing an off-edge box by shrinking it into the remaining sliver trades one bug for another: labels stack one word per line, dropdowns cut off their own selected option, and inputs become too narrow to read what you typed.',
-    check: 'clippingCheck flags labels wrapped one word per line, selects or inputs too narrow to show their own value or placeholder, and text-bearing controls or fields squashed below 44px wide. Mark intentional cases with data-squash-ok or data-truncate-ok',
+    why: 'Fixing an off-edge box by shrinking it into the remaining sliver trades one bug for another: labels stack one word per line, dropdowns cut off their own selected option, and inputs become too narrow to read what you typed — especially at 150–200% text scale (WCAG 1.4.4 Resize Text, 1.4.10 Reflow).',
+    check: 'clippingCheck (at 100%, 150% and 200% text scale) flags labels wrapped one word per line, selects or inputs too narrow to show their own value or placeholder, and text-bearing controls or fields squashed below 44px wide. Mark intentional cases with data-squash-ok or data-truncate-ok',
     provenance: {
       source: 'incident',
       app: 'Chaos Cache (Android)',
@@ -981,8 +981,8 @@ export const CATALOGUE: Case[] = [
     id: 'box-off-phone-edge',
     kind: 'accessibility',
     title: 'box off the side of a phone',
-    why: 'A desktop grid or an unconstrained select can push a box past the right edge of a real phone screen. A person on a 360px or 320px phone cannot see the end of the box or reach what sits past the edge.',
-    check: 'a11ySmoke (reflow): at 375px, 360px and 320px, no sideways scrolling and no visible element sticking past the viewport edge (excluding intentional horizontal scroll containers or elements marked data-hedgehog-scroll / data-hedgehog-allow-overflow)',
+    why: 'A desktop grid or an unconstrained select can push a box past the right edge of a real phone screen. A person on a 360px or 320px phone — or with 150–200% text scale turned on (WCAG 1.4.4 Resize Text, 1.4.10 Reflow) — cannot see the end of the box or reach what sits past the edge.',
+    check: 'a11ySmoke (reflow): at 375px, 360px and 320px (and optional textScales such as [100, 150, 200]), no sideways scrolling and no visible element sticking past the viewport edge (excluding intentional horizontal scroll containers or elements marked data-hedgehog-scroll / data-hedgehog-allow-overflow)',
     provenance: {
       source: 'incident',
       app: 'Chaos Cache (Android)',

@@ -28,7 +28,7 @@ import type { Page } from '@playwright/test'
 import { CATALOGUE } from './catalogue'
 import { finish, firstSentence, newReport, resolvePlatforms, type CommonOptions, type Report } from './report'
 
-export type ClipMode = 'normal' | 'large-text' | 'zoom-200'
+export type ClipMode = 'normal' | 'large-text-150' | 'large-text' | 'zoom-200'
 
 export interface ClippingOptions extends CommonOptions {
   /** which sizes to check (default all three) */
@@ -51,7 +51,8 @@ interface Clip {
 
 const MODE_WORDS: Record<ClipMode, string> = {
   normal: 'at normal size',
-  'large-text': 'with large text',
+  'large-text-150': 'at 150% text size',
+  'large-text': 'with large text (200%)',
   'zoom-200': 'at 200% zoom',
 }
 
@@ -64,6 +65,7 @@ export async function clippingCheck(page: Page, opts: ClippingOptions = {}): Pro
       ([mode, within]) => {
         const html = document.documentElement
         const saved = { fontSize: html.style.fontSize, zoom: (html.style as CSSStyleDeclaration & { zoom: string }).zoom }
+        if (mode === 'large-text-150') html.style.fontSize = '150%'
         if (mode === 'large-text') html.style.fontSize = '200%'
         if (mode === 'zoom-200') (html.style as CSSStyleDeclaration & { zoom: string }).zoom = '2'
         void html.offsetHeight // force layout

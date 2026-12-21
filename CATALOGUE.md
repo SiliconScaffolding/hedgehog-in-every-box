@@ -538,8 +538,8 @@
 ### squashed to fit: fits the screen, can't be read `squashed-to-fit`
 
 - **Input:** *(an action)*
-- **Why a real person does this:** Fixing an off-edge box by shrinking it into the remaining sliver trades one bug for another: labels stack one word per line, dropdowns cut off their own selected option, and inputs become too narrow to read what you typed.
-- **How it's checked:** clippingCheck flags labels wrapped one word per line, selects or inputs too narrow to show their own value or placeholder, and text-bearing controls or fields squashed below 44px wide. Mark intentional cases with data-squash-ok or data-truncate-ok
+- **Why a real person does this:** Fixing an off-edge box by shrinking it into the remaining sliver trades one bug for another: labels stack one word per line, dropdowns cut off their own selected option, and inputs become too narrow to read what you typed — especially at 150–200% text scale (WCAG 1.4.4 Resize Text, 1.4.10 Reflow).
+- **How it's checked:** clippingCheck (at 100%, 150% and 200% text scale) flags labels wrapped one word per line, selects or inputs too narrow to show their own value or placeholder, and text-bearing controls or fields squashed below 44px wide. Mark intentional cases with data-squash-ok or data-truncate-ok
 - **Where we learned it:** 🧾 incident. **Chaos Cache (Android), December 2026 (2026-12-20).** Paired with the off-edge phone select on "find any card": shrinking a filter row to fit a phone screen stacked "only legal in" one word per line and cut off "Commander · exactly 100" inside its select, and the collection search box shrank to one character wide at large phone text size. *Found by: Ren observed.*
 
 ## 📱 The keyboard covers the box
@@ -616,8 +616,8 @@
 ### box off the side of a phone `box-off-phone-edge`
 
 - **Input:** *(an action)*
-- **Why a real person does this:** A desktop grid or an unconstrained select can push a box past the right edge of a real phone screen. A person on a 360px or 320px phone cannot see the end of the box or reach what sits past the edge.
-- **How it's checked:** a11ySmoke (reflow): at 375px, 360px and 320px, no sideways scrolling and no visible element sticking past the viewport edge (excluding intentional horizontal scroll containers or elements marked data-hedgehog-scroll / data-hedgehog-allow-overflow)
+- **Why a real person does this:** A desktop grid or an unconstrained select can push a box past the right edge of a real phone screen. A person on a 360px or 320px phone — or with 150–200% text scale turned on (WCAG 1.4.4 Resize Text, 1.4.10 Reflow) — cannot see the end of the box or reach what sits past the edge.
+- **How it's checked:** a11ySmoke (reflow): at 375px, 360px and 320px (and optional textScales such as [100, 150, 200]), no sideways scrolling and no visible element sticking past the viewport edge (excluding intentional horizontal scroll containers or elements marked data-hedgehog-scroll / data-hedgehog-allow-overflow)
 - **Where we learned it:** 🧾 incident. **Chaos Cache (Android), December 2026 (2026-12-20 21:14).** On the "find any card" screen, the "only legal in" Commander select ran past the right edge of a real phone screen (even on a Pro-sized phone). Default reflow only checked 640px and 375px and only form controls. *Found by: Ren observed.*
 
 ### every box has a name a screen reader can say `labels`
