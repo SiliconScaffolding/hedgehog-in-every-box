@@ -189,6 +189,8 @@ export async function clippingCheck(page: Page, opts: ClippingOptions = {}): Pro
           const r = el.getBoundingClientRect()
           const cs = getComputedStyle(el)
           if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || cs.display === 'none') continue
+          // screen-reader-only (.sr-only) text is clipped to 1×1px on purpose, never a visual clip
+          if ((r.width <= 2 && r.height <= 2 && hides(cs.overflowX)) || cs.clip === 'rect(0px, 0px, 0px, 0px)' || cs.clipPath === 'inset(50%)') continue
           const text = own.slice(0, 60)
           const okToTruncate = !!el.closest('[data-truncate-ok]')
 
@@ -286,6 +288,8 @@ export async function clippingCheck(page: Page, opts: ClippingOptions = {}): Pro
           const r = el.getBoundingClientRect()
           const cs = getComputedStyle(el)
           if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || cs.display === 'none') continue
+          // screen-reader-only (.sr-only) text is clipped to 1×1px on purpose, never a visual clip
+          if ((r.width <= 2 && r.height <= 2 && hides(cs.overflowX)) || cs.clip === 'rect(0px, 0px, 0px, 0px)' || cs.clipPath === 'inset(50%)') continue
           if (el.tagName === 'INPUT') {
             const inp = el as HTMLInputElement
             const t = (inp.type || 'text').toLowerCase()
