@@ -26,11 +26,11 @@ Ren's example from the same thread: one page showed three numbers that were supp
 
 ## Every case says where it came from
 
-The catalogue has **89 cases**, and each one is labelled honestly:
+The catalogue has **102 cases**, and each one is labelled honestly:
 
 | label | count | meaning |
 |---|---|---|
-| 🧾 **incident** | 20 | It broke one of our real apps. The entry names the app and the month. |
+| 🧾 **incident** | 33 | It broke one of our real apps. The entry names the app and the month. |
 | 🦔 **Ren's list** | 9 | On the list of things Ren types into every box. No single recorded incident: a habit that keeps finding things. |
 | 🌐 **widespread** | 2 | Ren hits it across many apps, not one of ours. |
 | 🗣️ **Ren's advocacy** | 4 | Ren named it from decades of disability-rights work, answering someone who'd left it out. Not an incident in our apps: a person telling you who your app forgot. |
@@ -109,7 +109,7 @@ Every helper collects **all** its findings before failing, so one run tells you 
 | ✂️ Text cut off | ✅ | ✅ | ✅ *(proxy)* | ✅ |
 | 📱 The keyboard covers the box | ➖ | ✅ | ✅ *(proxy)* | ➖ |
 | ♿ Accessibility | ✅ | ✅ | ✅ | ✅ |
-| ↳ contrast, titles, pictures, dictation | ✅ | ✅ | ➖ *(manual)* | ✅ |
+| ↳ contrast, titles, pictures, dictation, screen reader | ✅ | ✅ | ➖ *(manual)* | ✅ |
 
 - **`web-desktop`**: a site or web app used with a mouse on a big screen.
 - **`web-mobile`**: responsive sites and PWAs on phones. Run these with a phone device, e.g. `test.use({ ...devices['Pixel 7'] })`.
@@ -146,6 +146,7 @@ For a test that is only about one category, skip it visibly: `test.skip(!h.appli
 | `prematureSubmitCheck(page, opts)` | The Export / Save / Submit button sitting above settings in the same flow that can't be seen from it, so it gets pressed before anyone meets them. |
 | `keyboardCheck(page, opts)` | The on-screen keyboard covering the box (below). |
 | `a11ySmoke(page, opts)` | Accessible names, Tab reaches everything with a visible focus ring, 24px targets (or spaced so they can't be mis-hit, per WCAG 2.5.8), no drag-only sliders, no drag-only handles on a canvas or overlay (Tab reaches them and the arrow keys move them, or a number box nudges them), reflow at 200% zoom and phone width, no white boxes on a dark theme, text contrast (axe's color-contrast rule, every failing piece of text listed with its colours and ratio), a way out of Mr/Mrs, pictures that say what they are, and the rest of axe if you have it. |
+| `screenReaderCheck(page, opts)` | What a screen reader user meets: buttons that just say "button", cards only a mouse can open, sliders whose name got lost, a picked option that only changes colour, errors and saves nobody announces, messages read out twice, Delete with no question, focus lost when a dialog closes, page changes that say nothing. **Refuses to pass on a login, loading, error or blank page** (below). Chromium only. |
 | `contrastCheck(page, opts)` | Contrast against what is **really painted** under each word: every layer at that point mixed, with transparency, opacity and a gradient's worst stop, so a see-through dialog on a see-through backdrop is judged as the eye sees it. Text and placeholders at WCAG AA (4.5:1, 3:1 large), text boxes standing out from what's around them (3:1, border or fill), and focus rings at 3:1 against what they're drawn on (Tab only, no clicks, so an open dialog stays open). Works inside iframes. No axe needed. |
 | `inEveryTheme(page, themes, run)` | Runs any check once per theme, with the popup still open, and gives back one report where every finding says which theme it was in. `themesByClass`, `themesByAttribute` and `themesByColorScheme` build the theme list. |
 | `dictationCheck(page, opts)` | Speech-to-text into every free-text box: a whole phrase at once, a word corrected mid-sentence, a second phrase joined on. The box must keep exactly what was said. |
@@ -244,6 +245,29 @@ test('the PIN sheet, in every theme', async ({ page }) => {
 })
 ```
 
+**🔊 By ear: the check that had only ever looked at the login screen.** In December 2026 we audited one of our own apps the way a blind person would meet it: keyboard only, listening to what the browser hands a screen reader. The app had passed its accessibility script. It turned out the script had been scanning the login screen on every page, because its login had quietly stopped surviving a page load. This package had been run on that app too, and it hadn't caught what the audit found: cards that only answered to a mouse, 163 icon buttons that just said "button", Delete beside Edit with no question asked, and more. `screenReaderCheck` is all of that, as a check.
+
+```ts
+test('the reading log, by ear', async ({ page }) => {
+  await page.goto('/')
+  await h.screenReaderCheck(page, {
+    ready: 'h1:has-text("Reading log")',             // 🚪 required: something the login screen does NOT have
+    choices: [{ name: 'How was it?', options: '.mood' }],
+    errors: [{ name: 'Saving with no title', cause: '#save', message: /title first/ }],
+    saves: [{ name: 'Saving a book', do: async (p) => { await p.fill('#book', 'Emma'); await p.click('#save') } }],
+    deletes: [{ name: 'Delete a book', press: '.delete' }], // this really gets pressed: throwaway data only
+    dialogs: [{ name: 'Help', open: '#help' }],             // closed with Escape unless you say otherwise
+    pages: [{ name: 'Your year', go: '#stats', ready: 'h1:has-text("Your year")' }],
+  })
+})
+```
+
+- **The guard comes first, and matters most.** You say what the real page shows. If that isn't there, or there's a password box, a spinner, an error or nothing at all, the check refuses: it throws away anything it had counted, and fails. It looks again after every step, so getting logged out halfway through counts too.
+- **Names and mouse-only things** are checked on their own, every time. The rest needs you to say what to press, and whatever you leave out is listed as skipped, with the reason.
+- **It writes down what it heard.** `report.heard` (also attached to the test) is the page in reading order, one line per thing. Read it out loud. It's the fastest way to understand the problem.
+
+**What this can't replace: a person using a screen reader.** This reads the browser's accessibility tree and listens to live regions. It has never run NVDA, JAWS, VoiceOver or TalkBack, and those four don't agree with each other about what gets read, when, or how. It can tell you a button has a name; it can't tell you the name makes sense. It can't try touch gestures, braille, or finding your way around by headings when you're in a hurry. And it only sees the page in the state you left it in: whatever is behind a tab or a dialog needs its own call. Passing means the doors we know about aren't locked. Then ask someone who uses a screen reader every day to try your app, and pay them.
+
 ## Manual checklist for React Native / Expo and desktop shells
 
 The web proxy can't see these. A person with a device can, in ten minutes:
@@ -251,7 +275,7 @@ The web proxy can't see these. A person with a device can, in ten minutes:
 - [ ] Turn the **system font size** to the largest setting. Read every screen. Anything cut off, overlapping, or missing its last letters?
 - [ ] Tap **every text box near the bottom** of every screen. Can you see what you're typing? Can you reach Send without closing the keyboard?
 - [ ] Turn on **Remove animations** (Android) / **Reduce Motion** (iOS). Does anything still slide, pulse or auto-advance?
-- [ ] Turn on **TalkBack / VoiceOver**. Does every button and box say what it is?
+- [ ] Turn on **TalkBack / VoiceOver** (or **NVDA** on Windows, which is free), and turn the screen off or look away. Does every button and box say what it is? Can you finish the thing you came to do?
 - [ ] Try **delete** and anything else that asks "are you sure?". Does the question actually appear? (`window.confirm` is swallowed by some Android WebViews, including the one inside a Tauri app.)
 - [ ] Put a **🦔** in every box, then close and reopen the app. Is it still there?
 - [ ] **Dictate** into every text box with the phone's speech-to-text, then correct one word by voice. Did everything you said stay?
@@ -261,7 +285,7 @@ The web proxy can't see these. A person with a device can, in ten minutes:
 
 ## Run the proof yourself
 
-The repo includes a tiny demo app: the same sign-up form twice. `broken.html` has every bug we could fit from the catalogue, each marked 🐛 in the source; `fixed.html` has them fixed, each marked ✅. A second pair, `broken-planner.html` and `fixed-planner.html`, is a desktop-app window (a side rail, a ribbon, an export panel, a page calibrator and a toast) with the bugs from the desktop test-drive. The test suite runs every helper against both and checks **both directions**: each helper must catch the specific planted bugs in the broken form, and must pass the fixed one having actually checked something.
+The repo includes a tiny demo app: the same sign-up form twice. `broken.html` has every bug we could fit from the catalogue, each marked 🐛 in the source; `fixed.html` has them fixed, each marked ✅. A second pair, `broken-planner.html` and `fixed-planner.html`, is a desktop-app window (a side rail, a ribbon, an export panel, a page calibrator and a toast) with the bugs from the desktop test-drive. And `broken-screen-reader.html` and `fixed-screen-reader.html` are a reading log whose two copies look the same: every bug in it can only be heard, and the suite also turns them on one at a time, to prove each check goes red on its own. The test suite runs every helper against both and checks **both directions**: each helper must catch the specific planted bugs in the broken form, and must pass the fixed one having actually checked something.
 
 ```bash
 npm install

@@ -123,6 +123,18 @@ const TEST_DRIVE = {
   foundBy: 'Lumen (Gemini), reading screenshots from a live test-drive; he proposed the check',
 } as const
 
+/**
+ * 🔊 A screen reader audit of one of our own apps (December 2026): keyboard only, reading the
+ * browser's accessibility tree and a simulated screen reader. This package had been run on that app
+ * and hadn't caught any of these. The counts are from that audit.
+ */
+const BY_EAR = {
+  source: 'incident',
+  app: 'Chaos Command',
+  when: 'December 2026',
+  foundBy: 'a screen reader audit, after our own suite had missed it',
+} as const
+
 export const CATALOGUE: Case[] = [
   // ───────────────────────────── 🧑 NAMES ─────────────────────────────
   {
@@ -1092,6 +1104,106 @@ export const CATALOGUE: Case[] = [
     why: '"Something went wrong" and a red border tell a screen-reader user nothing. The message belongs next to the box, tied to it, and announced.',
     check: 'fieldMixup accepts a rejection only if the box is aria-invalid, described by a visible message, or a role="alert" appears',
     provenance: { source: 'generic', note: 'WCAG 3.3.1 Error Identification, 4.1.3 Status Messages.' },
+  },
+  // ── 🔊 by ear: what a screen reader audit of our own app found, after this package had missed it ──
+  {
+    id: 'scanned-the-login-screen',
+    kind: 'accessibility',
+    title: 'the check that only ever looked at the login screen',
+    why: 'An accessibility check that lands on the login page has checked the login page, and everyone believes it checked the app. Tests get logged out, hit a spinner, or load nothing at all, and a page with nothing on it has nothing wrong with it.',
+    check: 'screenReaderCheck counts nothing unless the thing you named (`ready`) is on screen and the page isn\'t blank, loading, an error, or asking for a password. It looks again after every step',
+    platforms: ['web-desktop', 'web-mobile', 'desktop-shell'],
+    provenance: { ...BY_EAR, what: 'The app\'s own accessibility script expected a login to survive a page load. It no longer did, so the script scanned the PIN screen every time and passed. Re-run on four pages, it got the PIN screen on all four.' },
+  },
+  {
+    id: 'mouse-only-card',
+    kind: 'accessibility',
+    title: 'a card you can only open with a mouse',
+    why: 'A blind person moves by Tab, or asks for a list of the buttons and links, and a plain box with a click handler is in neither. To them it\'s a sentence, not a door.',
+    check: 'screenReaderCheck finds everything with a click handler (real listeners, React props, inline onclick) that Tab can\'t reach, or that Tab reaches but Enter doesn\'t work. It also finds a <label> dressed as a button whose real control is display:none. A clickable card passes if a real button or link inside it carries its title; mark any other deliberate extra with data-mouse-extra-ok',
+    platforms: ['web-desktop', 'web-mobile', 'desktop-shell'],
+    provenance: { ...BY_EAR, what: 'Tracker cards on two main pages were plain boxes with click handlers, and Tab skipped them all. The crisis support page was behind one of those cards. A scan of the source found 54 such spots in 32 files, a few of them harmless.' },
+  },
+  {
+    id: 'icon-button-no-name',
+    kind: 'accessibility',
+    title: 'an icon button that just says "button"',
+    why: 'A pencil and a bin are obvious if you can see them; by ear, Edit and Delete are "button, button", and one of them destroys something.',
+    check: 'screenReaderCheck reads every control\'s name from the browser\'s own accessibility tree. For the silent ones it says what they\'re near, what their icon is called, and how many sit side by side',
+    platforms: ['web-desktop', 'web-mobile', 'desktop-shell'],
+    provenance: { ...BY_EAR, what: '163 icon buttons in 67 files had no name: mostly Edit and Delete, side by side, in the history list of most trackers.' },
+  },
+  {
+    id: 'delete-no-confirm',
+    kind: 'accessibility',
+    title: 'Delete goes through on one press',
+    why: 'People press the wrong button: a tremor, a tired thumb, or two buttons that both just say "button". One press should never be the whole distance between a person and losing what they wrote.',
+    check: 'screenReaderCheck presses the delete buttons you point it at (use throwaway data) and wants a dialog, a browser confirm, an announced question or an Undo button',
+    platforms: ['web-desktop', 'web-mobile', 'desktop-shell'],
+    provenance: { ...BY_EAR, what: 'Delete removed a history entry at once, with no question, right beside an Edit button that sounded exactly the same. Confirmed by test on one tracker, and by reading the code on about 30 more.' },
+  },
+  {
+    id: 'focus-lost-on-close',
+    kind: 'accessibility',
+    title: 'focus that vanishes when a dialog closes',
+    why: 'Close a dialog and, if nothing takes focus back, a screen reader starts again from the top of the page. Someone forty stops down a list has to walk all forty again, every time.',
+    check: 'screenReaderCheck opens each dialog you list, checks that focus goes in, closes it (Escape unless you say otherwise), and checks that focus landed on something and not on the bare page',
+    platforms: ['web-desktop', 'web-mobile', 'desktop-shell'],
+    provenance: { ...BY_EAR, what: 'About 60 of 77 dialogs dropped focus at the top of the page on closing. The dialog library only gives focus back when it knows which button opened it, and most of ours were opened from code.' },
+  },
+  {
+    id: 'silent-page-change',
+    kind: 'accessibility',
+    title: 'a page change nobody mentions',
+    why: 'Sighted people see the whole screen change; if the title stays the same and focus stays put, someone listening presses a link, hears nothing, and presses it again.',
+    check: 'screenReaderCheck goes to each page you list and wants at least one of: an announcement, focus on the new page\'s heading (or other new content), or a real page load with a different title',
+    platforms: ['web-desktop', 'web-mobile', 'desktop-shell'],
+    provenance: { ...BY_EAR, what: 'All 73 pages shared one title, so the framework\'s built-in page announcer never had anything new to say.' },
+  },
+  {
+    id: 'error-not-announced',
+    kind: 'accessibility',
+    title: 'an error that only appears on screen',
+    why: 'Red text beside the button is silent: the person pressed Enter, heard nothing, and has no idea whether it worked, failed or is still thinking.',
+    check: 'screenReaderCheck causes each error you describe and listens: the words must land in a live region, or focus must move to them or to the box they describe',
+    platforms: ['web-desktop', 'web-mobile', 'desktop-shell'],
+    provenance: { ...BY_EAR, what: 'The PIN screen showed its error on screen and announced nothing. A mistyped PIN could also open a brand-new empty profile, and the line of text saying so wasn\'t spoken either.' },
+  },
+  {
+    id: 'silent-save',
+    kind: 'accessibility',
+    title: 'it saved, and told no one',
+    why: 'If Save says nothing, people press it again, or leave and come back to check. Someone who can see gets a clue from the form closing; someone listening gets none.',
+    check: 'screenReaderCheck does each save you list and wants something said in a live region, or focus moved to a message',
+    platforms: ['web-desktop', 'web-mobile', 'desktop-shell'],
+    provenance: { ...BY_EAR, what: 'Two forms saved and announced nothing, in an app where the trackers did.' },
+  },
+  {
+    id: 'said-twice',
+    kind: 'accessibility',
+    title: 'every message read out twice',
+    why: 'Two copies of the same announcer say every message twice, and the second one talks over whatever the person was doing next.',
+    check: 'screenReaderCheck counts how many separate live regions say the same words after one press',
+    platforms: ['web-desktop', 'web-mobile', 'desktop-shell'],
+    provenance: { ...BY_EAR, what: 'The app mounted its toaster twice, once in the layout and once in a wrapper, so every message was announced twice.' },
+  },
+  {
+    id: 'selected-by-colour-only',
+    kind: 'accessibility',
+    title: 'the picked one is just a different colour',
+    why: 'A highlighted button tells your eyes which option is on; without aria-pressed or a real radio button, every option sounds the same, picked or not.',
+    check: 'screenReaderCheck picks one option, then another, in each set you list. If the look changed and nothing a screen reader is given changed with it, that\'s a finding',
+    platforms: ['web-desktop', 'web-mobile', 'desktop-shell'],
+    provenance: { ...BY_EAR, what: 'Up to 76 buttons in 38 files showed the chosen option by colour alone, the theme picker in onboarding included.' },
+  },
+  {
+    id: 'slider-name-lost',
+    kind: 'accessibility',
+    title: 'a slider whose name never arrives',
+    why: 'The label is in the code, so it looks done. But the name is on the wrapper and focus lands on the handle inside, so all anyone hears is "slider, 5". Five what?',
+    check: 'screenReaderCheck reads the name of whatever has the slider role and, if there isn\'t one, looks for a name stranded on a wrapper around it',
+    platforms: ['web-desktop', 'web-mobile', 'desktop-shell'],
+    provenance: { ...BY_EAR, what: '12 of 13 sliders had no name. The shared slider component never passed the name it was given on to its handle.' },
   },
 ]
 

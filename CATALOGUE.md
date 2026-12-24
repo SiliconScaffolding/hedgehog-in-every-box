@@ -2,9 +2,9 @@
 
 *Generated from `src/catalogue.ts` by `npm run catalogue`. Edit the source, not this file.*
 
-**91 cases.** Where each one came from:
+**102 cases.** Where each one came from:
 
-- 🧾 incident: **22**. It broke one of our real apps; the entry names the app and the month.
+- 🧾 incident: **33**. It broke one of our real apps; the entry names the app and the month.
 - 🦔 Ren's list: **9**. On the list of things Ren types into every box by hand. No single recorded incident.
 - 🌐 widespread: **2**. Ren hits it across many apps, not one of ours.
 - 🗣️ Ren's advocacy: **4**. Ren named it from decades of disability-rights work, answering someone who left it out. Not an incident in our apps: a person telling you who your app forgot.
@@ -696,3 +696,91 @@
 - **Why a real person does this:** "Something went wrong" and a red border tell a screen-reader user nothing. The message belongs next to the box, tied to it, and announced.
 - **How it's checked:** fieldMixup accepts a rejection only if the box is aria-invalid, described by a visible message, or a role="alert" appears
 - **Where we learned it:** 📘 generic. WCAG 3.3.1 Error Identification, 4.1.3 Status Messages.
+
+### the check that only ever looked at the login screen `scanned-the-login-screen`
+
+- **Input:** *(an action)*
+- **Why a real person does this:** An accessibility check that lands on the login page has checked the login page, and everyone believes it checked the app. Tests get logged out, hit a spinner, or load nothing at all, and a page with nothing on it has nothing wrong with it.
+- **How it's checked:** screenReaderCheck counts nothing unless the thing you named (`ready`) is on screen and the page isn't blank, loading, an error, or asking for a password. It looks again after every step
+- **Applies to:** web-desktop, web-mobile, desktop-shell
+- **Where we learned it:** 🧾 incident. **Chaos Command, December 2026.** The app's own accessibility script expected a login to survive a page load. It no longer did, so the script scanned the PIN screen every time and passed. Re-run on four pages, it got the PIN screen on all four. *Found by: a screen reader audit, after our own suite had missed it.*
+
+### a card you can only open with a mouse `mouse-only-card`
+
+- **Input:** *(an action)*
+- **Why a real person does this:** A blind person moves by Tab, or asks for a list of the buttons and links, and a plain box with a click handler is in neither. To them it's a sentence, not a door.
+- **How it's checked:** screenReaderCheck finds everything with a click handler (real listeners, React props, inline onclick) that Tab can't reach, or that Tab reaches but Enter doesn't work. It also finds a <label> dressed as a button whose real control is display:none. A clickable card passes if a real button or link inside it carries its title; mark any other deliberate extra with data-mouse-extra-ok
+- **Applies to:** web-desktop, web-mobile, desktop-shell
+- **Where we learned it:** 🧾 incident. **Chaos Command, December 2026.** Tracker cards on two main pages were plain boxes with click handlers, and Tab skipped them all. The crisis support page was behind one of those cards. A scan of the source found 54 such spots in 32 files, a few of them harmless. *Found by: a screen reader audit, after our own suite had missed it.*
+
+### an icon button that just says "button" `icon-button-no-name`
+
+- **Input:** *(an action)*
+- **Why a real person does this:** A pencil and a bin are obvious if you can see them; by ear, Edit and Delete are "button, button", and one of them destroys something.
+- **How it's checked:** screenReaderCheck reads every control's name from the browser's own accessibility tree. For the silent ones it says what they're near, what their icon is called, and how many sit side by side
+- **Applies to:** web-desktop, web-mobile, desktop-shell
+- **Where we learned it:** 🧾 incident. **Chaos Command, December 2026.** 163 icon buttons in 67 files had no name: mostly Edit and Delete, side by side, in the history list of most trackers. *Found by: a screen reader audit, after our own suite had missed it.*
+
+### Delete goes through on one press `delete-no-confirm`
+
+- **Input:** *(an action)*
+- **Why a real person does this:** People press the wrong button: a tremor, a tired thumb, or two buttons that both just say "button". One press should never be the whole distance between a person and losing what they wrote.
+- **How it's checked:** screenReaderCheck presses the delete buttons you point it at (use throwaway data) and wants a dialog, a browser confirm, an announced question or an Undo button
+- **Applies to:** web-desktop, web-mobile, desktop-shell
+- **Where we learned it:** 🧾 incident. **Chaos Command, December 2026.** Delete removed a history entry at once, with no question, right beside an Edit button that sounded exactly the same. Confirmed by test on one tracker, and by reading the code on about 30 more. *Found by: a screen reader audit, after our own suite had missed it.*
+
+### focus that vanishes when a dialog closes `focus-lost-on-close`
+
+- **Input:** *(an action)*
+- **Why a real person does this:** Close a dialog and, if nothing takes focus back, a screen reader starts again from the top of the page. Someone forty stops down a list has to walk all forty again, every time.
+- **How it's checked:** screenReaderCheck opens each dialog you list, checks that focus goes in, closes it (Escape unless you say otherwise), and checks that focus landed on something and not on the bare page
+- **Applies to:** web-desktop, web-mobile, desktop-shell
+- **Where we learned it:** 🧾 incident. **Chaos Command, December 2026.** About 60 of 77 dialogs dropped focus at the top of the page on closing. The dialog library only gives focus back when it knows which button opened it, and most of ours were opened from code. *Found by: a screen reader audit, after our own suite had missed it.*
+
+### a page change nobody mentions `silent-page-change`
+
+- **Input:** *(an action)*
+- **Why a real person does this:** Sighted people see the whole screen change; if the title stays the same and focus stays put, someone listening presses a link, hears nothing, and presses it again.
+- **How it's checked:** screenReaderCheck goes to each page you list and wants at least one of: an announcement, focus on the new page's heading (or other new content), or a real page load with a different title
+- **Applies to:** web-desktop, web-mobile, desktop-shell
+- **Where we learned it:** 🧾 incident. **Chaos Command, December 2026.** All 73 pages shared one title, so the framework's built-in page announcer never had anything new to say. *Found by: a screen reader audit, after our own suite had missed it.*
+
+### an error that only appears on screen `error-not-announced`
+
+- **Input:** *(an action)*
+- **Why a real person does this:** Red text beside the button is silent: the person pressed Enter, heard nothing, and has no idea whether it worked, failed or is still thinking.
+- **How it's checked:** screenReaderCheck causes each error you describe and listens: the words must land in a live region, or focus must move to them or to the box they describe
+- **Applies to:** web-desktop, web-mobile, desktop-shell
+- **Where we learned it:** 🧾 incident. **Chaos Command, December 2026.** The PIN screen showed its error on screen and announced nothing. A mistyped PIN could also open a brand-new empty profile, and the line of text saying so wasn't spoken either. *Found by: a screen reader audit, after our own suite had missed it.*
+
+### it saved, and told no one `silent-save`
+
+- **Input:** *(an action)*
+- **Why a real person does this:** If Save says nothing, people press it again, or leave and come back to check. Someone who can see gets a clue from the form closing; someone listening gets none.
+- **How it's checked:** screenReaderCheck does each save you list and wants something said in a live region, or focus moved to a message
+- **Applies to:** web-desktop, web-mobile, desktop-shell
+- **Where we learned it:** 🧾 incident. **Chaos Command, December 2026.** Two forms saved and announced nothing, in an app where the trackers did. *Found by: a screen reader audit, after our own suite had missed it.*
+
+### every message read out twice `said-twice`
+
+- **Input:** *(an action)*
+- **Why a real person does this:** Two copies of the same announcer say every message twice, and the second one talks over whatever the person was doing next.
+- **How it's checked:** screenReaderCheck counts how many separate live regions say the same words after one press
+- **Applies to:** web-desktop, web-mobile, desktop-shell
+- **Where we learned it:** 🧾 incident. **Chaos Command, December 2026.** The app mounted its toaster twice, once in the layout and once in a wrapper, so every message was announced twice. *Found by: a screen reader audit, after our own suite had missed it.*
+
+### the picked one is just a different colour `selected-by-colour-only`
+
+- **Input:** *(an action)*
+- **Why a real person does this:** A highlighted button tells your eyes which option is on; without aria-pressed or a real radio button, every option sounds the same, picked or not.
+- **How it's checked:** screenReaderCheck picks one option, then another, in each set you list. If the look changed and nothing a screen reader is given changed with it, that's a finding
+- **Applies to:** web-desktop, web-mobile, desktop-shell
+- **Where we learned it:** 🧾 incident. **Chaos Command, December 2026.** Up to 76 buttons in 38 files showed the chosen option by colour alone, the theme picker in onboarding included. *Found by: a screen reader audit, after our own suite had missed it.*
+
+### a slider whose name never arrives `slider-name-lost`
+
+- **Input:** *(an action)*
+- **Why a real person does this:** The label is in the code, so it looks done. But the name is on the wrapper and focus lands on the handle inside, so all anyone hears is "slider, 5". Five what?
+- **How it's checked:** screenReaderCheck reads the name of whatever has the slider role and, if there isn't one, looks for a name stranded on a wrapper around it
+- **Applies to:** web-desktop, web-mobile, desktop-shell
+- **Where we learned it:** 🧾 incident. **Chaos Command, December 2026.** 12 of 13 sliders had no name. The shared slider component never passed the name it was given on to its handle. *Found by: a screen reader audit, after our own suite had missed it.*

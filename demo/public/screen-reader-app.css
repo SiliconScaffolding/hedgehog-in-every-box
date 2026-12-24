@@ -1,0 +1,14 @@
+:root { color-scheme: light dark; }
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1rem; }
+button { font: inherit; min-height: 2rem; padding: 0.25rem 0.75rem; }
+h1:focus, .sheet:focus { outline: none; }
+.cards { display: flex; gap: 1rem; }
+.card { flex: 1; border: 1px solid GrayText; border-radius: 8px; padding: 0 1rem; cursor: pointer; }
+.card h2 { font-size: 1.1rem; }
+.plain { font: inherit; font-weight: bold; border: 0; padding: 0; background: none; color: inherit; cursor: pointer; }
+.mood.on { background: #0f766e; color: #fff; }
+.slider { height: 24px; margin: 1rem 0; background: linear-gradient(GrayText, GrayText) center / 100% 4px no-repeat; }
+.thumb { width: 24px; height: 24px; border-radius: 50%; background: #0f766e; }
+.scrim { position: fixed; inset: 0; background: rgb(0 0 0 / 0.6); display: grid; place-items: center; }
+.sheet { background: Canvas; color: CanvasText; padding: 1rem 1.5rem; border-radius: 8px; }
+.toaster { position: fixed; bottom: 1rem; right: 1rem; }

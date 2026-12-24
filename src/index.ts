@@ -22,6 +22,7 @@ import { motionCheck, type MotionOptions } from './motion'
 import { floatingPointCheck, type FloatingPointOptions } from './numbers'
 import { overlapCheck, type OverlapOptions } from './overlap'
 import { notApplicable, resolvePlatforms, type CommonOptions } from './report'
+import { screenReaderCheck, type ScreenReaderOptions } from './screenreader'
 import { actionableErrors, keepsWhatWasTyped, slowNetwork, type ActionableErrorsOptions, type KeepsWhatWasTypedOptions, type SlowNetworkOptions } from './submit'
 import { walkEveryTextbox, type WalkOptions } from './walk'
 
@@ -41,6 +42,7 @@ export * from './numbers'
 export * from './overlap'
 export * from './flow'
 export * from './contrast'
+export * from './screenreader'
 
 const KIND_WORDS: Record<Kind, string> = {
   name: 'names',
@@ -87,6 +89,7 @@ export function hedgehog(defaults: CommonOptions = {}) {
     clippingCheck: (page: Page, o: ClippingOptions = {}) => clippingCheck(page, { ...d, ...o }),
     keyboardCheck: (page: Page, o: KeyboardOptions = {}) => keyboardCheck(page, { ...d, ...o }),
     a11ySmoke: (page: Page, o: A11yOptions = {}) => a11ySmoke(page, { ...d, ...o }),
+    screenReaderCheck: (page: Page, o: ScreenReaderOptions) => screenReaderCheck(page, { ...d, ...o }),
     dictationCheck: (page: Page, o: DictationOptions = {}) => dictationCheck(page, { ...d, ...o }),
     keepsWhatWasTyped: (page: Page, o: KeepsWhatWasTypedOptions) => keepsWhatWasTyped(page, { ...d, ...o }),
     actionableErrors: (page: Page, o: ActionableErrorsOptions) => actionableErrors(page, { ...d, ...o }),
