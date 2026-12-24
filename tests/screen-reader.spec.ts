@@ -129,11 +129,14 @@ test('🖱️ mouse-only: honest edges', async ({ page }) => {
     <div tabindex="0" onclick="go()">focusable, but Enter does nothing</div>
     <div role="button" tabindex="-1" onclick="go()">calls itself a button, Tab skips it</div>
     <div role="tablist"><div role="tab" tabindex="0" onclick="go()" onkeydown="go()">One</div><div role="tab" tabindex="-1" onclick="go()">Two</div></div>
+    <label>choose a photo<input type="file" style="display:none"></label>
+    <label>choose another<input type="file" style="position:absolute;opacity:0"></label>
+    <details><summary>more</summary><label>folded away <input type="checkbox"></label></details>
     <button><span onclick="go()">inside a real button</span></button>
     <div style="position:fixed;inset:0;pointer-events:none" onclick="close()"></div>
     <script>document.getElementById('real').addEventListener('click', () => alert('hi'))</script>`)
   const r = await web.screenReaderCheck(page, { ready: 'h1', throwOnFindings: false })
-  expect(r.findings.map((f) => f.where)).toEqual(['"a box somebody listens to" (div)', '"focusable, but Enter does nothing" (div)', '"calls itself a button, Tab skips it" (div)'])
+  expect(r.findings.map((f) => f.where)).toEqual(['"choose a photo" (label)', '"a box somebody listens to" (div)', '"focusable, but Enter does nothing" (div)', '"calls itself a button, Tab skips it" (div)'])
   expect(r.skipped.some((s) => s.reason.includes('"looks clickable, does nothing"'))).toBe(true)
 })
 

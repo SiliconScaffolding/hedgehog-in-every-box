@@ -302,7 +302,7 @@ interface MouseOnly {
   words: string
   tag: string
   role: string
-  problem: 'unreachable' | 'no-keys' | 'no-role'
+  problem: 'unreachable' | 'no-keys' | 'no-role' | 'hidden-box'
 }
 
 /**
@@ -331,6 +331,15 @@ function findMouseOnly(getEventListeners: (el: Element) => Record<string, { list
 
   const found: MouseOnly[] = []
   const maybe = new Set<string>()
+  // 📎 the "choose a photo" button that's really a <label>, with its file box set to display:none inside.
+  // A click on the words opens it; Tab and screen readers skip the lot, because the only real control is hidden
+  for (const label of document.querySelectorAll('label')) {
+    const box = label.control as HTMLInputElement | null
+    const seen = label.getBoundingClientRect()
+    if (!box || box.disabled || seen.width === 0 || !label.checkVisibility({ visibilityProperty: true } as CheckVisibilityOptions) || box.checkVisibility({ visibilityProperty: true } as CheckVisibilityOptions)) continue
+    if (label.closest('[data-mouse-extra-ok], [inert], [aria-hidden="true"]') || label.querySelector('button, a[href], [tabindex="0"]')) continue
+    found.push({ words: words(label).slice(0, 60), tag: 'label', role: '', problem: 'hidden-box' })
+  }
   for (const el of document.querySelectorAll<HTMLElement>('body *')) {
     if (!(el instanceof HTMLElement) || el.matches(NATIVE) || isAppRoot(el)) continue
     if (el.closest('[data-mouse-extra-ok], [inert], [aria-hidden="true"]')) continue
@@ -448,6 +457,7 @@ export async function screenReaderCheck(page: Page, opts: ScreenReaderOptions): 
       const thing = `"${m.words}"`
       const where = `${thing} (${m.tag})`
       if (m.problem === 'unreachable') add('mouse-only-card', where, m.role ? `role="${m.role}", but Tab can't reach it` : "a click handler on something Tab can't reach", `${thing} only answers to a mouse: Tab skips it${m.role ? '' : ', and nothing says it can be pressed'}. ${why('mouse-only-card')} Fix: make it a real <button> or <a href>, or put one inside it carrying its title.`)
+      else if (m.problem === 'hidden-box') add('mouse-only-card', where, 'a <label> whose real control is display:none', `${thing} is a label around a box that's completely hidden, so Tab and screen readers never meet it: only a mouse or a tap works. Fix: hide the box from the eye, not from everyone (a visually-hidden class instead of display:none), or use a real <button> that opens it.`)
       else if (m.problem === 'no-keys') add('mouse-only-card', where, 'focusable and clickable, with no key handler', `Tab lands on ${thing}, but Enter and Space do nothing: only a mouse works. Fix: make it a real <button>, which answers to all three.`)
       else add('mouse-only-card', where, 'works by keyboard, but has no role', `Tab lands on ${thing}, but nothing says it's a button, so a screen reader reads the words and moves on. Fix: make it a real <button> or <a href>.`)
     }

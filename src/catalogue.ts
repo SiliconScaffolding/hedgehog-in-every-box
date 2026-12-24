@@ -1120,7 +1120,7 @@ export const CATALOGUE: Case[] = [
     kind: 'accessibility',
     title: 'a card you can only open with a mouse',
     why: 'A blind person moves by Tab, or asks for a list of the buttons and links, and a plain box with a click handler is in neither. To them it\'s a sentence, not a door.',
-    check: 'screenReaderCheck finds everything with a click handler (real listeners, React props, inline onclick) that Tab can\'t reach, or that Tab reaches but Enter doesn\'t work. A clickable card passes if a real button or link inside it carries its title; mark any other deliberate extra with data-mouse-extra-ok',
+    check: 'screenReaderCheck finds everything with a click handler (real listeners, React props, inline onclick) that Tab can\'t reach, or that Tab reaches but Enter doesn\'t work. It also finds a <label> dressed as a button whose real control is display:none. A clickable card passes if a real button or link inside it carries its title; mark any other deliberate extra with data-mouse-extra-ok',
     platforms: ['web-desktop', 'web-mobile', 'desktop-shell'],
     provenance: { ...BY_EAR, what: 'Tracker cards on two main pages were plain boxes with click handlers, and Tab skipped them all. The crisis support page was behind one of those cards. A scan of the source found 54 such spots in 32 files, a few of them harmless.' },
   },
