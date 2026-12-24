@@ -23,6 +23,7 @@ import { floatingPointCheck, type FloatingPointOptions } from './numbers'
 import { overlapCheck, type OverlapOptions } from './overlap'
 import { notApplicable, resolvePlatforms, type CommonOptions } from './report'
 import { screenReaderCheck, type ScreenReaderOptions } from './screenreader'
+import { stillWindows, type StillWindowsOptions } from './stillness'
 import { actionableErrors, keepsWhatWasTyped, slowNetwork, type ActionableErrorsOptions, type KeepsWhatWasTypedOptions, type SlowNetworkOptions } from './submit'
 import { walkEveryTextbox, type WalkOptions } from './walk'
 
@@ -43,6 +44,7 @@ export * from './overlap'
 export * from './flow'
 export * from './contrast'
 export * from './screenreader'
+export * from './stillness'
 
 const KIND_WORDS: Record<Kind, string> = {
   name: 'names',
@@ -86,6 +88,7 @@ export function hedgehog(defaults: CommonOptions = {}) {
     survivesReload: (page: Page, o: SurvivesReloadOptions) => survivesReload(page, { ...d, ...o }),
     roundTripValue: (page: Page, o: RoundTripValueOptions) => roundTripValue(page, { ...d, ...o }),
     motionCheck: (page: Page, o: MotionOptions = {}) => motionCheck(page, { ...d, ...o }),
+    stillWindows: (page: Page, o: StillWindowsOptions = {}) => stillWindows(page, { ...d, ...o }),
     clippingCheck: (page: Page, o: ClippingOptions = {}) => clippingCheck(page, { ...d, ...o }),
     keyboardCheck: (page: Page, o: KeyboardOptions = {}) => keyboardCheck(page, { ...d, ...o }),
     a11ySmoke: (page: Page, o: A11yOptions = {}) => a11ySmoke(page, { ...d, ...o }),

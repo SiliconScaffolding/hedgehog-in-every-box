@@ -33,6 +33,8 @@ export interface Report {
   /** how many individual checks passed */
   passed: number
   findings: Finding[]
+  /** ⚠️ worth a look, but not a failure (e.g. decorative motion the person can switch off) */
+  warnings?: Finding[]
   skipped: Skipped[]
   /** the platforms this run was for */
   platforms: Platform[]
@@ -99,14 +101,16 @@ export function caseLabel(c: Case): string {
  */
 export async function finish(report: Report, opts: CommonOptions = {}): Promise<Report> {
   const lines: string[] = []
-  lines.push(`🦔 ${report.check} [${report.platforms.join(' + ')}]: ${report.passed} checks passed, ${report.findings.length} findings, ${report.skipped.length} skipped`)
+  lines.push(`🦔 ${report.check} [${report.platforms.join(' + ')}]: ${report.passed} checks passed, ${report.findings.length} findings, ${report.skipped.length} skipped${report.warnings?.length ? `, ${report.warnings.length} warnings` : ''}`)
   for (const f of report.findings) lines.push(`  ✗ ${f.human}\n      ↳ ${f.where}: ${f.what}`)
+  for (const f of report.warnings ?? []) lines.push(`  ⚠️ ${f.human}\n      ↳ ${f.where}: ${f.what}`)
   for (const s of report.skipped) lines.push(`  ➖ skipped: ${s.reason}`)
   console.log(lines.join('\n'))
 
   try {
     const info = test.info()
     for (const s of report.skipped) info.annotations.push({ type: 'hedgehog skipped', description: s.reason })
+    for (const w of report.warnings ?? []) info.annotations.push({ type: 'hedgehog warning', description: w.human })
     if (report.findings.length) {
       await info.attach(`${report.check}-findings.json`, { body: JSON.stringify(report.findings, null, 2), contentType: 'application/json' })
     }

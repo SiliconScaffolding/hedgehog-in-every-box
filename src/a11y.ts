@@ -24,6 +24,12 @@
  *             (not nothing, not its file name)
  *   axe       optional: if @axe-core/playwright is installed, its serious and
  *             critical findings are included
+ *   still     🪨 stillWindows, run first on the page exactly as you left it:
+ *             open windows stay put while a pointer moves over them, and
+ *             nothing moves or flashes on its own (with reduce motion on and
+ *             off). For people with seizure conditions or vestibular
+ *             disorders, unexpected motion is a medical hazard. Open a dialog
+ *             before calling a11ySmoke to have it swept too.
  *
  * 🗣️ contrast, honorific and images came from Ren, answering an "audit your
  * app" prompt on r/vibecoding that gave accessibility ONE line. They apply to
@@ -37,6 +43,7 @@
 import type { Page } from '@playwright/test'
 import { CATALOGUE, appliesTo, platformsOf } from './catalogue'
 import { finish, firstSentence, newReport, resolvePlatforms, type CommonOptions, type Report } from './report'
+import { stillWindows, type StillWindowsOptions } from './stillness'
 
 export interface A11yOptions extends CommonOptions {
   /** run axe if installed ('auto', default), require it (true), or never (false) */
@@ -50,7 +57,9 @@ export interface A11yOptions extends CommonOptions {
   /** smallest acceptable target, CSS px (default 24) */
   minTarget?: number
   /** skip a sub-check */
-  skip?: ('names' | 'keyboard' | 'targets' | 'sliders' | 'handles' | 'reflow' | 'dark' | 'contrast' | 'honorific' | 'images' | 'axe')[]
+  skip?: ('names' | 'keyboard' | 'targets' | 'sliders' | 'handles' | 'reflow' | 'dark' | 'contrast' | 'honorific' | 'images' | 'axe' | 'still')[]
+  /** options for the 🪨 still sub-check (stillWindows) */
+  still?: Omit<StillWindowsOptions, 'platforms' | 'throwOnFindings'>
   /** most Tab presses to try (default 200) */
   maxTabs?: number
 }
@@ -95,6 +104,15 @@ export async function a11ySmoke(page: Page, opts: A11yOptions = {}): Promise<Rep
   const report = newReport(CHECK, resolvePlatforms(opts))
   const skip = new Set(opts.skip ?? [])
   const add = (caseId: string, where: string, what: string, human: string) => report.findings.push({ check: CHECK, caseId, where, what, human })
+
+  // ── 🪨 still windows: first, before anything here moves the pointer or resizes the window ──
+  if (!skip.has('still')) {
+    const still = await stillWindows(page, { ...opts.still, platforms: report.platforms, throwOnFindings: false })
+    report.findings.push(...still.findings)
+    if (still.warnings?.length) (report.warnings ??= []).push(...still.warnings)
+    report.skipped.push(...still.skipped)
+    if (!still.findings.length) report.passed++
+  }
 
   // ── tag every interactive thing and describe it ──
   const controls: { tag: string; name: string; nameFrom: string; role: string; x: number; y: number; w: number; h: number; tabbable: boolean }[] = await page.evaluate(() => {

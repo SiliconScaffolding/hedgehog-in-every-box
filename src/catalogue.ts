@@ -792,6 +792,28 @@ export const CATALOGUE: Case[] = [
     provenance: { source: 'generic', note: 'WCAG 2.2.2 Pause, Stop, Hide; 2.3.1 Three Flashes.' },
   },
   {
+    id: 'three-flashes',
+    kind: 'motion',
+    title: 'flashing more than three times a second',
+    why: 'Flashing more than three times in any one second can trigger seizures in people with photosensitive epilepsy, and it is miserable for people with migraine or vestibular disorders. It does not have to look like a strobe: a pulsing badge or a theme toggling colours can do it.',
+    check: 'stillWindows parks the pointer, takes pictures of the screen as fast as the browser allows for a few seconds (with reduce motion on and off), and fails if an area bigger than a quarter of WCAG\'s 341×256px field flips brightness by 10% or more (darker side below 0.8) more than 3 times in any one second',
+    provenance: { source: 'generic', note: 'WCAG 2.3.1 Three Flashes or Below Threshold (the general flash threshold).' },
+  },
+  {
+    id: 'window-follows-the-mouse',
+    kind: 'motion',
+    title: 'a pop-up window that jumps when the pointer touches it',
+    why: 'For people with seizure conditions or vestibular disorders, unexpected motion is a medical hazard: a window that leaps hundreds of pixels every time the pointer crosses its edge can send someone away from the screen to take medication. It also makes the window impossible to use, because whatever you were reaching for has moved.',
+    check: 'stillWindows measures every open window (role="dialog", alertdialog, aria-modal, <dialog open>, Radix overlays), sweeps the pointer in, across and out (edges, corners, the middle) and over each thing inside it, never clicking, and fails if the window moves or resizes by more than 1px. While nobody touches anything, anything moving inside a window also fails',
+    provenance: {
+      source: 'incident',
+      app: 'Chaos Command',
+      when: 'December 2026',
+      what: 'Pop-up windows jumped and followed the mouse: a theme\'s card-hover transform ([class*="card"]:hover { transform: translateY(-8px) scale(1.03) !important }) matched a window\'s "bg-card" class and replaced the translate(-50%, -50%) that centred it, so it jumped about 385px whenever the pointer crossed its edge. motionCheck had passed it, because nothing moved until a pointer came near.',
+      foundBy: 'Ren observed it, using the app (2026-12-24)',
+    },
+  },
+  {
     id: 'layout-shift',
     kind: 'motion',
     title: 'the page jumps while you read it',

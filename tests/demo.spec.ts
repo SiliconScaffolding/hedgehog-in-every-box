@@ -241,7 +241,7 @@ test('♿ a11y smoke: PASSES the fixed form (axe included)', async ({ page }) =>
 // ONE line. Ren answered with the questions it should have asked. These test those.
 
 /** a11ySmoke with only Ren's three page checks switched on */
-const rensQuestions = { skip: ['names', 'keyboard', 'targets', 'sliders', 'handles', 'reflow', 'dark', 'axe'] as const }
+const rensQuestions = { skip: ['names', 'keyboard', 'targets', 'sliders', 'handles', 'reflow', 'dark', 'axe', 'still'] as const }
 const only = (r: Report, caseId: string) => r.findings.filter((f) => f.caseId === caseId)
 
 test('🗣️ contrast, honorifics, pictures: CATCHES the broken form', async ({ page }) => {
@@ -272,7 +272,7 @@ test('🗣️ contrast, honorifics, pictures: PASSES the fixed form', async ({ p
 
 test('🎩 honorifics: no title field, or a "Job title", is skipped cleanly, not failed', async ({ page }) => {
   await page.setContent(`<label for="j">Job title</label><input id="j" required><label for="b">Book title</label><select id="b" required><option>Dune</option></select>`)
-  const r = await web.a11ySmoke(page, { skip: ['names', 'keyboard', 'targets', 'sliders', 'reflow', 'dark', 'axe', 'contrast', 'images'] })
+  const r = await web.a11ySmoke(page, { skip: ['names', 'keyboard', 'targets', 'sliders', 'reflow', 'dark', 'axe', 'contrast', 'images', 'still'] })
   expect(r.findings).toEqual([])
   expect(r.skipped.map((s) => s.reason)).toContain('honorific: no title/salutation field on this page (nothing to opt out of, which is the best answer)')
 })
@@ -289,7 +289,7 @@ test('🎩 honorifics: radio buttons and a plain "Salutation" box are checked to
       <label><input type="radio" name="h" value="mx"> Mx</label>
       <label><input type="radio" name="h" value="dr"> Dr</label>
     </fieldset>`)
-  const r = await web.a11ySmoke(page, { skip: ['names', 'keyboard', 'targets', 'sliders', 'reflow', 'dark', 'axe', 'contrast', 'images'], throwOnFindings: false })
+  const r = await web.a11ySmoke(page, { skip: ['names', 'keyboard', 'targets', 'sliders', 'reflow', 'dark', 'axe', 'contrast', 'images', 'still'], throwOnFindings: false })
   const where = (w: string) => r.findings.filter((f) => f.where === w).map((f) => f.what.split(' (')[0]).sort()
   expect(where('"Title" set of buttons')).toEqual(['no Mx or equivalent', 'no blank or "prefer not to say" a person can choose', 'required'])
   expect(where('"Salutation" box')).toEqual(['required']) // a box can hold Mx or nothing; it just mustn't be required
@@ -551,7 +551,7 @@ test('📤 premature submit: a page with no primary action is skipped with a rea
 })
 
 /** a11ySmoke with only the drag-handle check switched on */
-const handlesOnly = { skip: ['names', 'keyboard', 'targets', 'sliders', 'reflow', 'dark', 'contrast', 'honorific', 'images', 'axe'] as ('names' | 'keyboard' | 'targets' | 'sliders' | 'reflow' | 'dark' | 'contrast' | 'honorific' | 'images' | 'axe')[] }
+const handlesOnly = { skip: ['names', 'keyboard', 'targets', 'sliders', 'reflow', 'dark', 'contrast', 'honorific', 'images', 'axe', 'still'] as ('names' | 'keyboard' | 'targets' | 'sliders' | 'reflow' | 'dark' | 'contrast' | 'honorific' | 'images' | 'axe' | 'still')[] }
 
 test('🖐️ drag-only handles: CATCHES calibrator grid lines you can only drag', async ({ page }) => {
   await page.goto('/broken-planner.html')
@@ -735,7 +735,8 @@ test('🧩 maxlength that lands inside an emoji: the walk expects what the brows
 // ─────────────────── 📱 paired mobile reflow + squashed-to-fit (Chaos Cache Android, Dec 2026) ───────────────────
 
 const reflowOnly = {
-  skip: ['names', 'keyboard', 'targets', 'sliders', 'handles', 'dark', 'contrast', 'honorific', 'images', 'axe'] as (
+  skip: ['names', 'keyboard', 'targets', 'sliders', 'handles', 'dark', 'contrast', 'honorific', 'images', 'axe', 'still'] as (
+    | 'still'
     | 'names'
     | 'keyboard'
     | 'targets'

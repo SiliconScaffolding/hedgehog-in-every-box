@@ -2,14 +2,14 @@
 
 *Generated from `src/catalogue.ts` by `npm run catalogue`. Edit the source, not this file.*
 
-**102 cases.** Where each one came from:
+**104 cases.** Where each one came from:
 
-- 🧾 incident: **33**. It broke one of our real apps; the entry names the app and the month.
+- 🧾 incident: **34**. It broke one of our real apps; the entry names the app and the month.
 - 🦔 Ren's list: **9**. On the list of things Ren types into every box by hand. No single recorded incident.
 - 🌐 widespread: **2**. Ren hits it across many apps, not one of ours.
 - 🗣️ Ren's advocacy: **4**. Ren named it from decades of disability-rights work, answering someone who left it out. Not an incident in our apps: a person telling you who your app forgot.
 - 💬 community: **11**. Someone outside the house: a commenter replying to Ren, or a public list someone posted. The entry says who and where. Good idea, no incident on file.
-- 📘 generic: **43**. Plain best practice, labelled so nobody mistakes it for a war story.
+- 📘 generic: **44**. Plain best practice, labelled so nobody mistakes it for a war story.
 
 ## 🧑 Names
 
@@ -474,6 +474,20 @@
 - **Why a real person does this:** Auto-advancing carousels, pulsing badges and spinning loaders that never stop. Repeating motion is its own hazard (vestibular, and flashing content can trigger seizures), and nobody can read a carousel that leaves before they finish.
 - **How it's checked:** motionCheck flags any infinitely repeating animation, with or without reduce-motion
 - **Where we learned it:** 📘 generic. WCAG 2.2.2 Pause, Stop, Hide; 2.3.1 Three Flashes.
+
+### flashing more than three times a second `three-flashes`
+
+- **Input:** *(an action)*
+- **Why a real person does this:** Flashing more than three times in any one second can trigger seizures in people with photosensitive epilepsy, and it is miserable for people with migraine or vestibular disorders. It does not have to look like a strobe: a pulsing badge or a theme toggling colours can do it.
+- **How it's checked:** stillWindows parks the pointer, takes pictures of the screen as fast as the browser allows for a few seconds (with reduce motion on and off), and fails if an area bigger than a quarter of WCAG's 341×256px field flips brightness by 10% or more (darker side below 0.8) more than 3 times in any one second
+- **Where we learned it:** 📘 generic. WCAG 2.3.1 Three Flashes or Below Threshold (the general flash threshold).
+
+### a pop-up window that jumps when the pointer touches it `window-follows-the-mouse`
+
+- **Input:** *(an action)*
+- **Why a real person does this:** For people with seizure conditions or vestibular disorders, unexpected motion is a medical hazard: a window that leaps hundreds of pixels every time the pointer crosses its edge can send someone away from the screen to take medication. It also makes the window impossible to use, because whatever you were reaching for has moved.
+- **How it's checked:** stillWindows measures every open window (role="dialog", alertdialog, aria-modal, <dialog open>, Radix overlays), sweeps the pointer in, across and out (edges, corners, the middle) and over each thing inside it, never clicking, and fails if the window moves or resizes by more than 1px. While nobody touches anything, anything moving inside a window also fails
+- **Where we learned it:** 🧾 incident. **Chaos Command, December 2026.** Pop-up windows jumped and followed the mouse: a theme's card-hover transform ([class*="card"]:hover { transform: translateY(-8px) scale(1.03) !important }) matched a window's "bg-card" class and replaced the translate(-50%, -50%) that centred it, so it jumped about 385px whenever the pointer crossed its edge. motionCheck had passed it, because nothing moved until a pointer came near. *Found by: Ren observed it, using the app (2026-12-24).*
 
 ### the page jumps while you read it `layout-shift`
 
