@@ -816,3 +816,24 @@ test("🗜️ squashed to fit: CATCHES word-per-line labels, cut-off selects/inp
   expect(good.findings).toEqual([])
   expect(good.passed).toBe(1)
 })
+
+// 🧾 Chaos Collator, December 31, 2026: a page painted ONLY with a dark gradient (no plain colour)
+// was read as white paper, so white words on it "failed" in every dark theme. She had it backwards.
+for (const [words, ok] of [['#ffffff', true], ['#2a0e30', false]] as const) {
+  test(`🌈 contrast on a page that's only a gradient: ${ok ? 'PASSES white words' : 'CATCHES dark words'}`, async ({ page }) => {
+    await page.setContent(`<body style="margin:0;height:100vh;background:linear-gradient(135deg,#3a1133,#122a22);color:${words}"><p>Aim it at a messy folder.</p></body>`)
+    const m = (await measureContrast(page, { skip: ['fields', 'focus'] })).find((x) => x.words?.startsWith('Aim it'))!
+    if (ok) expect(m.ratio).toBeGreaterThan(10)
+    else expect(m.ratio).toBeLessThan(2)
+  })
+}
+
+// 🧾 Chaos Collator, December 31, 2026: boxes inside a closed <details> were called "can't be reached
+// with Tab" and "cut off". They were folded away, which is the whole point of folding them.
+test('🪗 a folded section: PASSES while closed, and still CATCHES the same box once it is open', async ({ page }) => {
+  await page.setContent(`<main><h1>Folder</h1><details><summary>People</summary><label>Name <input tabindex="-1" style="width:90px" placeholder="Name (commas add several)"></label></details></main>`)
+  const look = async () => (await web.clippingCheck(page, { throwOnFindings: false })).findings.length
+  expect(await look()).toBe(0)
+  await page.locator('summary').click()
+  expect(await look()).toBeGreaterThan(0)
+})

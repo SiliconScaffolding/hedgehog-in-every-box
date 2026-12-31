@@ -181,6 +181,13 @@ function measureInPage(a: { within: string | null; ignore: string; parts: string
       const L = layerOf(rootLayer)
       if (L.bg[3] > 0) variants = [over(L.bg, variants[0], L.bg[3])]
       if (L.picture) picture = true
+      // 🌈 a page painted ONLY with a gradient (no background-color) is not a white page.
+      // Leaving its stops out made every dark gradient theme in Chaos Collator read as
+      // "white text on white": 99 findings, and the page was fine (2026-12-31).
+      if (L.stops.length) {
+        const mixed = L.stops.map((s) => over(s, variants[0], s[3])).sort((p, q) => lum(p) - lum(q))
+        variants = mixed.length > 2 ? [mixed[0], mixed[mixed.length - 1]] : mixed
+      }
     }
     // the root's own box is the canvas we just painted; don't mix it in twice
     layers = layers.filter((e) => e !== de && e !== rootLayer)

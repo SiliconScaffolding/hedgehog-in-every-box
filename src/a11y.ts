@@ -124,6 +124,7 @@ export async function a11ySmoke(page: Page, opts: A11yOptions = {}): Promise<Rep
       const r = el.getBoundingClientRect()
       const cs = getComputedStyle(el)
       if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || (el as HTMLInputElement).disabled) continue
+      if (el.checkVisibility && !el.checkVisibility()) continue // 🪗 folded away: a closed <details> still gives its insides a size
       el.dataset.hedgehogA11y = String(i++)
       const labelled = el.getAttribute('aria-labelledby')
       let name = ''
