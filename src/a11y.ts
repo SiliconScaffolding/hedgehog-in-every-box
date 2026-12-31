@@ -203,6 +203,23 @@ export async function a11ySmoke(page: Page, opts: A11yOptions = {}): Promise<Rep
       const ringless = now.look === baseline[now.tag] || (style === 'none' && width === '0px' && now.look === baseline[now.tag])
       if (ringless) noRing.add(now.tag)
     }
+    // 🔘 A NATIVE RADIO GROUP IS ONE TAB STOP. Tab lands on the chosen radio, and the ARROW keys move between the others:
+    //    that is how every browser and every screen reader does it, so the unchosen radios are reachable, just not by Tab.
+    //    Found 2026-12-31 on our own "Ask us" page (Ace, Fable seat): five real radio buttons in a fieldset were reported as
+    //    four controls a keyboard user "can't reach". Only real <input type="radio"> siblings of a radio that Tab DID reach
+    //    are forgiven; a group Tab never enters, and home-made role="radio" widgets, are still reported.
+    const byArrowKey: string[] = await page.evaluate((reachedTags) => {
+      const out: string[] = []
+      for (const r of document.querySelectorAll<HTMLInputElement>('input[type="radio"][data-hedgehog-a11y]')) {
+        if (!reachedTags.includes(r.dataset.hedgehogA11y!) || !r.name) continue
+        const scope: ParentNode = r.form ?? document
+        for (const sib of scope.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
+          if (sib.name === r.name && !sib.disabled && sib.dataset.hedgehogA11y) out.push(sib.dataset.hedgehogA11y)
+        }
+      }
+      return out
+    }, [...reached])
+    for (const t of byArrowKey) reached.add(t)
     let ok = true
     for (const c of controls) {
       if (!reached.has(c.tag)) {
