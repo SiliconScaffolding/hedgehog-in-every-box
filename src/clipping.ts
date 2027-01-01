@@ -233,7 +233,11 @@ export async function clippingCheck(page: Page, opts: ClippingOptions = {}): Pro
           //   (2) white-space pre / nowrap CAN'T wrap a word at all; it overflows or scrolls, and the
           //       overflow checks above already own that. So letter-per-line doesn't apply to them.
           const cannotWrap = /^(pre|nowrap)$/.test(cs.whiteSpace)
-          const words = own.split(/\s+/).filter(Boolean)
+          // (3) a HYPHEN is a place a browser breaks a line, so "Secretary-General" is two pieces, not one 17-letter word.
+          //     Found 2027-01-01 on Since You Froze's not-a-trick page (Ace, Fable seat): a paragraph at 200% text on a 320px
+          //     phone was reported as one letter per line when it wrapped cleanly at the hyphen. URLs and other long
+          //     unbroken strings are still measured whole, which is where the real squeeze happens.
+          const words = own.split(/\s+|(?<=[A-Za-z]-)(?=[A-Za-z])/).filter(Boolean)
           const longest = [...words].sort((x, y) => y.length - x.length)[0] ?? ''
           let letterPerLine = false
           if (!cannotWrap && longest.length >= 4) {
